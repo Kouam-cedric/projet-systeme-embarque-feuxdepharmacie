@@ -1,0 +1,12 @@
+{
+  "name": "feu-pharmacie-eprom",
+  "version": "1.0.0",
+  "description": "Éditeur de feu de pharmacie 16×16 — générateur EPROM 27C64",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^1.6.0"
+  }
+}
