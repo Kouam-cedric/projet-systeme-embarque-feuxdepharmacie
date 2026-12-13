@@ -1,183 +1,294 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Éditeur de feu de pharmacie 16×16</title>
+<title>Éditeur feu pharmacie 16×16</title>
 <style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Variables & thème
+═══════════════════════════════════════════════════════════════════════════ */
 :root{
   --bg:#f3f6f3;--card:#fff;--tx:#14201a;--mu:#5b6b62;--bd:#d0dbd3;
   --led:#12b24a;--off:#e1eae4;--ac:#0b7a35;--acx:#fff;
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
+  --tab-h:56px;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
   --bg:#0b110d;--card:#131c16;--tx:#e6efe8;--mu:#93a69a;--bd:#26352b;
   --led:#3dff7a;--off:#1a2920;--ac:#3dff7a;--acx:#06210f;
 }}
-:root[data-theme="dark"]{
+:root[data-theme=dark]{
   --bg:#0b110d;--card:#131c16;--tx:#e6efe8;--mu:#93a69a;--bd:#26352b;
   --led:#3dff7a;--off:#1a2920;--ac:#3dff7a;--acx:#06210f;
 }
 *{box-sizing:border-box}
 
-/* ── Mise en page pleine hauteur — rien ne scrolle sauf #strip ─────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Base
+═══════════════════════════════════════════════════════════════════════════ */
 html,body{
   margin:0;height:100%;
-  background:var(--bg);
-  color:var(--tx);
+  background:var(--bg);color:var(--tx);
   font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  overflow:hidden; /* empêche tout scroll de page */
-}
-main{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 330px;
-  gap:14px;
-  padding:12px 16px calc(12px + var(--safe-b)) 16px;
-  padding-top:calc(12px + var(--safe-t));
-  height:100vh;
-  max-width:1080px;
-  margin:0 auto;
   overflow:hidden;
 }
-/* chaque colonne scrolle indépendamment si son contenu dépasse */
-.col{
-  display:flex;
-  flex-direction:column;
-  gap:14px;
-  overflow-y:auto;    /* scroll interne si nécessaire, mais en pratique ça tient */
-  overflow-x:hidden;
-  min-height:0;       /* requis pour que flex+overflow fonctionne */
-}
-
-/* ── Composants ─────────────────────────────────────────────────────────── */
-h1{font-size:20px;margin:0 0 2px}
-h2{font-size:13px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+h1{font-size:18px;margin:0 0 2px}
+h2{font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
 .sub{color:var(--mu);margin:0 0 6px;font-size:13px}
 section{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;flex-shrink:0}
-
-/* grille de dessin : alignée à gauche, prend toute la largeur disponible */
-#grid{
-  display:grid;
-  grid-template-columns:repeat(16,1fr);
-  width:min(100%,480px);
-  aspect-ratio:1;
-  margin:0;
-  touch-action:none;user-select:none;
-  border:2px solid var(--bd);border-radius:6px;overflow:hidden;
-}
-#grid div{background:var(--off);border:1px solid var(--bg);border-radius:50%;margin:1px}
-#grid div.on{background:var(--led);box-shadow:0 0 6px var(--led)}
-#grid div.qx{margin-right:5px}
-#grid div.qy{margin-bottom:5px}
-
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 button,select,input[type=number]{
   font:inherit;color:var(--tx);background:var(--card);
   border:1px solid var(--bd);border-radius:8px;padding:5px 10px;cursor:pointer;
+  touch-action:manipulation;
 }
+button:active{opacity:.7}
 button:hover{border-color:var(--ac)}
 button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
 button.sel{outline:2px solid var(--ac)}
-button:disabled{opacity:.45;cursor:not-allowed}
-
-/* ── Rail de trames : SEUL élément scrollable ───────────────────────────── */
-#strip{
-  display:flex;
-  gap:8px;
-  overflow-x:auto;
-  overflow-y:hidden;
-  padding:4px 2px 8px;
-  /* hauteur fixe = une rangée de miniatures */
-  height:92px;
-  flex-shrink:0;
-  scroll-behavior:smooth;
-  position:relative;
-  z-index:0;
-}
-/* scrollbar fine mais visible */
-#strip::-webkit-scrollbar{height:5px}
-#strip::-webkit-scrollbar-track{background:var(--off);border-radius:3px}
-#strip::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
-
-.fr{flex:none;padding:4px;text-align:center;font-size:12px;color:var(--mu);cursor:pointer}
-.fr canvas{display:block;width:64px;height:64px;border-radius:4px;background:var(--off)}
-.fr.sel{outline:2px solid var(--ac)}
-
-/* ── Aperçu ─────────────────────────────────────────────────────────────── */
-#pv{width:128px;height:128px;border-radius:6px;background:var(--off);display:block}
-
-pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;color:var(--mu)}
+button:disabled{opacity:.4;cursor:not-allowed}
 .msg{font-size:13px;margin:6px 0}.ok{color:var(--ac)}.bad{color:#d33}
 label{font-size:14px}
-input[type=number]{width:70px}
-</style></head><body><main>
+input[type=number]{width:68px}
+pre{margin:0;font:12px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;color:var(--mu)}
 
-<!-- ── Colonne gauche : dessin + séquence ──────────────────────────────── -->
-<div class="col">
-  <section>
-    <h1>Éditeur de feu de pharmacie 16×16</h1>
-    <p class="sub">Clic gauche = allumer · clic droit = éteindre · enchaînez les trames · générez les 4 fichiers EPROM 27C64.</p>
-    <div id="grid"></div>
-    <div class="row" id="tools"></div>
-    <div class="row" id="shifts"></div>
-  </section>
-  <section>
-    <h2>Séquence de trames</h2>
-    <div id="strip"></div>
-    <div class="row" id="fops"></div>
-    <div class="row"><label>Durée de la trame <input type="number" id="hold" min="1" max="128"> balayages</label></div>
-  </section>
-</div>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Grille LED
+═══════════════════════════════════════════════════════════════════════════ */
+#grid{
+  display:grid;
+  grid-template-columns:repeat(16,1fr);
+  width:100%;
+  aspect-ratio:1;
+  touch-action:none;user-select:none;
+  border:2px solid var(--bd);border-radius:6px;overflow:hidden;
+}
+#grid div{background:var(--off);border:1px solid var(--bg);border-radius:50%;margin:1px}
+#grid div.on{background:var(--led);box-shadow:0 0 5px var(--led)}
+#grid div.qx{margin-right:4px}
+#grid div.qy{margin-bottom:4px}
 
-<!-- ── Colonne droite : aperçu + génération ────────────────────────────── -->
-<div class="col">
-  <section>
-    <h2>Aperçu</h2>
-    <div class="row">
-      <canvas id="pv" width="128" height="128"></canvas>
-      <div>
-        <button class="p" id="play">▶ Lire</button>
-        <div class="msg"><label>Vitesse<br><input type="range" id="spd" min="15" max="300" value="60"><br><span id="clk" style="font-size:12px;color:var(--mu)"></span></label></div>
-      </div>
-    </div>
-  </section>
-  <section>
-    <h2>Génération des fichiers</h2>
-    <div class="row"><label>Boucle <select id="per">
-      <option value="512">512 balayages (compteur 12 bits)</option>
-      <option value="1024">1024 balayages (13 bits)</option>
-    </select></label></div>
-    <div class="row"><label><input type="checkbox" id="act" checked> LEDs actives à l'état haut</label></div>
-    <div class="row"><label><input type="checkbox" id="mir"> Inverser l'ordre des colonnes</label></div>
-    <div class="msg" id="stat"></div>
-    <div class="row">
-      <button id="fit">Ajuster la dernière trame</button>
-      <button id="bal">Équilibrer les durées</button>
-    </div>
-    <div class="row"><button class="p" id="dl">⬇ Télécharger les 4 .bin</button></div>
-    <div class="row">
-      <button id="sv">Enregistrer le projet (.json)</button>
-      <button id="ld">Ouvrir un projet</button>
-      <input type="file" id="file" accept=".json" hidden>
-    </div>
-    <div class="msg" id="info"></div>
-  </section>
-  <section><h2>Octets de la trame courante</h2><pre id="hex"></pre></section>
-</div>
+/* ═══════════════════════════════════════════════════════════════════════════
+   Rail de trames — seul élément scrollable horizontalement
+═══════════════════════════════════════════════════════════════════════════ */
+#strip{
+  display:flex;gap:8px;
+  overflow-x:auto;overflow-y:hidden;
+  padding:4px 2px 6px;height:88px;
+  flex-shrink:0;scroll-behavior:smooth;
+}
+#strip::-webkit-scrollbar{height:4px}
+#strip::-webkit-scrollbar-track{background:var(--off);border-radius:2px}
+#strip::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+.fr{flex:none;padding:3px;text-align:center;font-size:11px;color:var(--mu);cursor:pointer}
+.fr canvas{display:block;width:60px;height:60px;border-radius:4px;background:var(--off)}
+.fr.sel{outline:2px solid var(--ac)}
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   Aperçu
+═══════════════════════════════════════════════════════════════════════════ */
+#pv{width:112px;height:112px;border-radius:6px;background:var(--off);display:block;flex-shrink:0}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESKTOP  ≥ 700px : deux colonnes fixes, pleine hauteur
+═══════════════════════════════════════════════════════════════════════════ */
+@media(min-width:700px){
+  /* barre d'onglets mobile masquée */
+  #tabbar{display:none}
+
+  main{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 320px;
+    gap:14px;
+    height:100vh;
+    padding:12px 16px calc(12px + var(--safe-b));
+    padding-top:calc(10px + var(--safe-t));
+    max-width:1080px;margin:0 auto;
+    overflow:hidden;
+  }
+  .col{
+    display:flex;flex-direction:column;gap:12px;
+    overflow-y:auto;overflow-x:hidden;min-height:0;
+  }
+
+  /* sur desktop la grille est limitée à 480px */
+  #grid{max-width:480px}
+
+  /* tous les panneaux mobiles visibles */
+  #panel-draw,#panel-seq,#panel-gen{display:contents}
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE  < 700px : plein écran + onglets en bas
+═══════════════════════════════════════════════════════════════════════════ */
+@media(max-width:699px){
+  main{
+    display:block;
+    height:calc(100vh - var(--tab-h) - var(--safe-b));
+    padding:10px 10px 0;
+    padding-top:calc(8px + var(--safe-t));
+    overflow:hidden;
+  }
+
+  /* les deux "colonnes" desktop deviennent de simples conteneurs transparents */
+  .col{display:contents}
+
+  /* chaque panneau occupe tout l'espace, caché par défaut */
+  .panel{
+    display:none;
+    flex-direction:column;gap:10px;
+    height:100%;
+    overflow-y:auto;overflow-x:hidden;
+    padding-bottom:8px;
+  }
+  .panel.active{display:flex}
+
+  /* barre d'onglets fixe en bas */
+  #tabbar{
+    position:fixed;bottom:0;left:0;right:0;
+    height:calc(var(--tab-h) + var(--safe-b));
+    padding-bottom:var(--safe-b);
+    background:var(--card);
+    border-top:1px solid var(--bd);
+    display:flex;
+    z-index:100;
+  }
+  .tab{
+    flex:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;
+    font-size:11px;color:var(--mu);
+    background:none;border:none;cursor:pointer;
+    padding:4px 0;touch-action:manipulation;
+  }
+  .tab .ico{font-size:20px;line-height:1}
+  .tab.active{color:var(--ac)}
+  .tab.active .ico{filter:drop-shadow(0 0 3px var(--ac))}
+}
+</style>
+</head><body>
+
+<main>
+  <!-- ══ Colonne gauche (desktop) / Panneaux Dessin + Séquence (mobile) ══ -->
+  <div class="col">
+
+    <!-- PANNEAU DESSIN -->
+    <div id="panel-draw" class="panel active">
+      <section>
+        <h1>Feu de pharmacie 16×16</h1>
+        <p class="sub">Clic gauche = allumer · clic droit = éteindre</p>
+        <div id="grid"></div>
+        <div class="row" id="tools"></div>
+        <div class="row" id="shifts"></div>
+      </section>
+    </div>
+
+    <!-- PANNEAU SÉQUENCE -->
+    <div id="panel-seq" class="panel">
+      <section>
+        <h2>Séquence de trames</h2>
+        <div id="strip"></div>
+        <div class="row" id="fops"></div>
+        <div class="row">
+          <label>Durée <input type="number" id="hold" min="1" max="128"> balayages</label>
+        </div>
+      </section>
+    </div>
+
+  </div>
+
+  <!-- ══ Colonne droite (desktop) / Panneau Génération (mobile) ══ -->
+  <div class="col">
+
+    <!-- PANNEAU GÉNÉRATION -->
+    <div id="panel-gen" class="panel">
+      <section>
+        <h2>Aperçu</h2>
+        <div class="row">
+          <canvas id="pv" width="128" height="128"></canvas>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="p" id="play">▶ Lire</button>
+            <label style="font-size:13px">Vitesse<br>
+              <input type="range" id="spd" min="15" max="300" value="60" style="width:120px"><br>
+              <span id="clk" style="font-size:12px;color:var(--mu)"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2>Génération</h2>
+        <div class="row"><label>Boucle
+          <select id="per">
+            <option value="512">512 bal. (12 bits)</option>
+            <option value="1024">1024 bal. (13 bits)</option>
+          </select>
+        </label></div>
+        <div class="row"><label><input type="checkbox" id="act" checked> Actif à l'état haut</label></div>
+        <div class="row"><label><input type="checkbox" id="mir"> Inverser colonnes</label></div>
+        <div class="msg" id="stat"></div>
+        <div class="row">
+          <button id="fit">Ajuster dernière trame</button>
+          <button id="bal">Équilibrer durées</button>
+        </div>
+        <div class="row"><button class="p" id="dl">⬇ Télécharger 4 .bin</button></div>
+        <div class="row">
+          <button id="sv">💾 Enregistrer</button>
+          <button id="ld">📂 Ouvrir</button>
+          <input type="file" id="file" accept=".json" hidden>
+        </div>
+        <div class="msg" id="info"></div>
+      </section>
+      <section><h2>Octets trame courante</h2><pre id="hex"></pre></section>
+    </div>
+
+  </div>
 </main>
 
-<!-- Module de logique métier (aucune dépendance au DOM) -->
-<script src="src/eprom.js"></script>
+<!-- ══ Barre d'onglets mobile ══════════════════════════════════════════════ -->
+<nav id="tabbar">
+  <button class="tab active" data-panel="panel-draw">
+    <span class="ico">✏️</span>Dessin
+  </button>
+  <button class="tab" data-panel="panel-seq">
+    <span class="ico">🎞</span>Trames
+  </button>
+  <button class="tab" data-panel="panel-gen">
+    <span class="ico">⚙️</span>Générer
+  </button>
+</nav>
 
+<!-- Logique métier -->
+<script src="src/eprom.js"></script>
 <script>
-// ─── Raccourcis DOM ───────────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Navigation par onglets (mobile uniquement, sans effet sur desktop)
+═══════════════════════════════════════════════════════════════════════════ */
+const PANELS = ['panel-draw','panel-seq','panel-gen'];
+function showTab(id) {
+  PANELS.forEach(p => {
+    document.getElementById(p).classList.toggle('active', p === id);
+  });
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.panel === id);
+  });
+}
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => showTab(t.dataset.panel));
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Raccourcis DOM
+═══════════════════════════════════════════════════════════════════════════ */
 const $ = id => document.getElementById(id);
 
-// ─── État de l'application ───────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   État
+═══════════════════════════════════════════════════════════════════════════ */
 const mk = () => ({ g: new Uint8Array(256), h: 2 });
 let F = [mk()], cur = 0, tool = 1, drawing = false, mode = 1, timer = null, play = false;
 
-// ─── Construction de la grille ───────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Grille LED
+═══════════════════════════════════════════════════════════════════════════ */
 const grid = $('grid');
 for (let i = 0; i < 256; i++) {
   const d = document.createElement('div');
@@ -187,273 +298,241 @@ for (let i = 0; i < 256; i++) {
   grid.appendChild(d);
 }
 
-// ─── Boutons outils ──────────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Boutons outils
+═══════════════════════════════════════════════════════════════════════════ */
 function btn(box, label, fn, cls) {
   const b = document.createElement('button');
   b.textContent = label; b.onclick = fn; if (cls) b.className = cls;
   $(box).appendChild(b); return b;
 }
-const tD = btn('tools', '✎ Dessiner', () => { tool = 1; ui(); });
-const tE = btn('tools', '⌫ Effacer',  () => { tool = 0; ui(); });
-btn('tools', 'Tout effacer', () => { F[cur].g.fill(0); up(); });
-btn('tools', 'Tout allumer', () => { F[cur].g.fill(1); up(); });
-btn('tools', 'Inverser',     () => { F[cur].g = F[cur].g.map(v => 1 - v); up(); });
+const tD = btn('tools','✎ Dessiner', () => { tool=1; ui(); });
+const tE = btn('tools','⌫ Effacer',  () => { tool=0; ui(); });
+btn('tools','Tout effacer', () => { F[cur].g.fill(0); up(); });
+btn('tools','Tout allumer', () => { F[cur].g.fill(1); up(); });
+btn('tools','Inverser',     () => { F[cur].g = F[cur].g.map(v=>1-v); up(); });
 
-// ─── Boutons de décalage / miroir ─────────────────────────────────────────────
 const tr = fn => {
-  const g = F[cur].g, n = new Uint8Array(256);
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) { const [a, b] = fn(x, y); n[b * 16 + a] = g[y * 16 + x]; }
-  F[cur].g = n; up();
+  const g=F[cur].g, n=new Uint8Array(256);
+  for(let y=0;y<16;y++) for(let x=0;x<16;x++){const[a,b]=fn(x,y);n[b*16+a]=g[y*16+x];}
+  F[cur].g=n; up();
 };
-btn('shifts', '←',        () => tr((x, y) => [(x + 15) % 16, y]));
-btn('shifts', '→',        () => tr((x, y) => [(x + 1)  % 16, y]));
-btn('shifts', '↑',        () => tr((x, y) => [x, (y + 15) % 16]));
-btn('shifts', '↓',        () => tr((x, y) => [x, (y + 1)  % 16]));
-btn('shifts', 'Miroir ↔', () => tr((x, y) => [15 - x, y]));
-btn('shifts', 'Miroir ↕', () => tr((x, y) => [x, 15 - y]));
+btn('shifts','←',       ()=>tr((x,y)=>[(x+15)%16,y]));
+btn('shifts','→',       ()=>tr((x,y)=>[(x+1) %16,y]));
+btn('shifts','↑',       ()=>tr((x,y)=>[x,(y+15)%16]));
+btn('shifts','↓',       ()=>tr((x,y)=>[x,(y+1) %16]));
+btn('shifts','Miroir ↔',()=>tr((x,y)=>[15-x,y]));
+btn('shifts','Miroir ↕',()=>tr((x,y)=>[x,15-y]));
 
-// ─── Modèles de trames ───────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Modèles de trames
+═══════════════════════════════════════════════════════════════════════════ */
 const sel = document.createElement('select');
 sel.innerHTML = '<option value="">+ Modèle…</option><option>Croix</option><option>Plein</option><option>Damier</option><option>Cadre</option>';
 $('fops').appendChild(sel);
 sel.onchange = () => {
   if (!sel.value) return;
   const f = mk();
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) {
-      const m = sel.value;
-      f.g[y * 16 + x] =
-        m === 'Croix'  ? (x > 5 && x < 10 || y > 5 && y < 10 ? 1 : 0)
-        : m === 'Plein'  ? 1
-        : m === 'Damier' ? (x + y) & 1
-        : (x === 0 || y === 0 || x === 15 || y === 15 ? 1 : 0);
-    }
-  F.splice(cur + 1, 0, f); cur++; sel.value = ''; up();
+  for(let y=0;y<16;y++) for(let x=0;x<16;x++){
+    const m=sel.value;
+    f.g[y*16+x]=m==='Croix'?(x>5&&x<10||y>5&&y<10?1:0):m==='Plein'?1:m==='Damier'?(x+y)&1:(x===0||y===0||x===15||y===15?1:0);
+  }
+  F.splice(cur+1,0,f); cur++; sel.value=''; up();
 };
+btn('fops','+ Vide',   ()=>{F.splice(cur+1,0,mk());cur++;up();});
+btn('fops','Dupliquer',()=>{F.splice(cur+1,0,{g:F[cur].g.slice(),h:F[cur].h});cur++;up();});
+btn('fops','Supprimer',()=>{if(F.length>1){F.splice(cur,1);cur=Math.min(cur,F.length-1);up();}});
+btn('fops','◀',()=>{if(cur>0){[F[cur-1],F[cur]]=[F[cur],F[cur-1]];cur--;up();}});
+btn('fops','▶',()=>{if(cur<F.length-1){[F[cur+1],F[cur]]=[F[cur],F[cur+1]];cur++;up();}});
 
-btn('fops', '+ Trame vide', () => { F.splice(cur + 1, 0, mk()); cur++; up(); });
-btn('fops', 'Dupliquer',    () => { F.splice(cur + 1, 0, { g: F[cur].g.slice(), h: F[cur].h }); cur++; up(); });
-btn('fops', 'Supprimer',    () => { if (F.length > 1) { F.splice(cur, 1); cur = Math.min(cur, F.length - 1); up(); } });
-btn('fops', '◀', () => { if (cur > 0)            { [F[cur-1], F[cur]] = [F[cur], F[cur-1]]; cur--; up(); } });
-btn('fops', '▶', () => { if (cur < F.length - 1) { [F[cur+1], F[cur]] = [F[cur], F[cur+1]]; cur++; up(); } });
-
-// ─── Dessin à la souris / touch ──────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Dessin pointer
+═══════════════════════════════════════════════════════════════════════════ */
 function paint(e) {
-  const t = document.elementFromPoint(e.clientX, e.clientY);
-  if (!t || t.parentNode !== grid) return;
-  const g = F[cur].g, i = +t.dataset.i;
-  if (g[i] !== mode) { g[i] = mode; up(true); }
+  const t = document.elementFromPoint(e.clientX,e.clientY);
+  if(!t||t.parentNode!==grid) return;
+  const g=F[cur].g, i=+t.dataset.i;
+  if(g[i]!==mode){g[i]=mode;up(true);}
 }
-grid.addEventListener('pointerdown', e => { drawing = true; mode = (e.button === 2 || !tool) ? 0 : 1; paint(e); e.preventDefault(); });
-grid.addEventListener('pointermove', e => { if (drawing) paint(e); });
-addEventListener('pointerup', () => drawing = false);
-grid.addEventListener('contextmenu', e => e.preventDefault());
+grid.addEventListener('pointerdown',e=>{drawing=true;mode=(e.button===2||!tool)?0:1;paint(e);e.preventDefault();});
+grid.addEventListener('pointermove',e=>{if(drawing)paint(e);});
+addEventListener('pointerup',()=>drawing=false);
+grid.addEventListener('contextmenu',e=>e.preventDefault());
 
-// ─── Durée de la trame ───────────────────────────────────────────────────────
-$('hold').oninput = e => { F[cur].h = Math.max(1, Math.min(128, +e.target.value || 1)); up(true); };
-
-// ─── Accesseurs de paramètres ────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════════════════
+   Paramètres
+═══════════════════════════════════════════════════════════════════════════ */
 const P = () => +$('per').value;
-$('per').onchange = up; $('act').onchange = up; $('mir').onchange = up;
+$('hold').oninput = e => { F[cur].h=Math.max(1,Math.min(128,+e.target.value||1)); up(true); };
+$('per').onchange=up; $('act').onchange=up; $('mir').onchange=up;
 
-// ─── Ajustement de la dernière trame ─────────────────────────────────────────
 $('fit').onclick = () => {
-  const fitted = Eprom.fitLastFrame(proj());
-  F = fitted.frames.map(f => ({ h: f.h, g: f.g instanceof Uint8Array ? f.g : Uint8Array.from(f.g) }));
+  const r=Eprom.fitLastFrame(proj());
+  F=r.frames.map(f=>({h:f.h,g:f.g instanceof Uint8Array?f.g:Uint8Array.from(f.g)}));
   up();
 };
-
-// ─── Équilibrage des durées ───────────────────────────────────────────────────
 $('bal').onclick = () => {
-  const balanced = Eprom.balanceFrames(proj());
-  F = balanced.frames.map(f => ({ h: f.h, g: f.g instanceof Uint8Array ? f.g : Uint8Array.from(f.g) }));
+  const r=Eprom.balanceFrames(proj());
+  F=r.frames.map(f=>({h:f.h,g:f.g instanceof Uint8Array?f.g:Uint8Array.from(f.g)}));
   up();
 };
 
-// ─── Rendu canvas ────────────────────────────────────────────────────────────
-function draw(cv, g, s, col) {
-  const c = cv.getContext('2d');
-  c.clearRect(0, 0, cv.width, cv.height);
-  c.fillStyle = col;
-  for (let i = 0; i < 256; i++)
-    if (g[i]) c.fillRect((i % 16) * s + .5, (i >> 4) * s + .5, s - 1, s - 1);
+/* ═══════════════════════════════════════════════════════════════════════════
+   Rendu canvas
+═══════════════════════════════════════════════════════════════════════════ */
+function draw(cv,g,s,col){
+  const c=cv.getContext('2d');
+  c.clearRect(0,0,cv.width,cv.height);
+  c.fillStyle=col;
+  for(let i=0;i<256;i++) if(g[i]) c.fillRect((i%16)*s+.5,(i>>4)*s+.5,s-1,s-1);
 }
 
-// ─── Scroll du rail vers la trame courante (sans toucher la page) ────────────
-function stripScrollToCur() {
-  const st    = $('strip');
-  const selEl = st.children[cur];
-  if (!selEl) return;
-  // scrollIntoView sur le conteneur parent en mode inline = scroll horizontal seul
-  selEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+/* ═══════════════════════════════════════════════════════════════════════════
+   Scroll du rail vers la trame courante
+═══════════════════════════════════════════════════════════════════════════ */
+function stripScrollToCur(){
+  const selEl=$('strip').children[cur];
+  if(selEl) selEl.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 
-// ─── up() — rafraîchissement global ──────────────────────────────────────────
-function up(light) {
-  const led = getComputedStyle(document.documentElement).getPropertyValue('--led');
+/* ═══════════════════════════════════════════════════════════════════════════
+   up() — rafraîchissement global
+═══════════════════════════════════════════════════════════════════════════ */
+function up(light){
+  const led=getComputedStyle(document.documentElement).getPropertyValue('--led');
 
-  // Grille principale
-  [...grid.children].forEach((d, i) => d.classList.toggle('on', !!F[cur].g[i]));
+  [...grid.children].forEach((d,i)=>d.classList.toggle('on',!!F[cur].g[i]));
   ui();
-  $('hold').value = F[cur].h;
-  draw($('pv'), F[cur].g, 8, led);
+  $('hold').value=F[cur].h;
+  draw($('pv'),F[cur].g,8,led);
 
-  // ── Rail de trames ────────────────────────────────────────────────────────
-  const st = $('strip');
-
-  if (!light || st.children.length !== F.length) {
-    // Reconstruction complète (ajout / suppression / réordonnancement)
-    st.innerHTML = '';
-    F.forEach((f, i) => {
-      const b = document.createElement('div');
-      b.className = 'fr' + (i === cur ? ' sel' : '');
-      const c = document.createElement('canvas');
-      c.width = c.height = 48;
-      draw(c, f.g, 3, led);
-      b.append(c, `${i + 1} · ${f.h}×`);
-      b.onclick = () => { cur = i; up(); };
+  // Rail
+  const st=$('strip');
+  if(!light||st.children.length!==F.length){
+    st.innerHTML='';
+    F.forEach((f,i)=>{
+      const b=document.createElement('div');
+      b.className='fr'+(i===cur?' sel':'');
+      const c=document.createElement('canvas'); c.width=c.height=48;
+      draw(c,f.g,3,led);
+      b.append(c,`${i+1} · ${f.h}×`);
+      b.onclick=()=>{cur=i;up();};
       st.appendChild(b);
     });
     stripScrollToCur();
   } else {
-    // Mise à jour légère : redessiner sans reconstruire
-    [...st.children].forEach((b, i) => {
-      b.className = 'fr' + (i === cur ? ' sel' : '');
-      draw(b.firstChild, F[i].g, 3, led);
-      b.lastChild.textContent = `${i + 1} · ${F[i].h}×`;
+    [...st.children].forEach((b,i)=>{
+      b.className='fr'+(i===cur?' sel':'');
+      draw(b.firstChild,F[i].g,3,led);
+      b.lastChild.textContent=`${i+1} · ${F[i].h}×`;
     });
-    // Suivre la trame sélectionnée même lors d'une mise à jour légère
     stripScrollToCur();
   }
 
-  // ── Statut ────────────────────────────────────────────────────────────────
-  const { errors, warnings, total: T } = Eprom.validateProject({ per: P(), frames: F });
-  const s = $('stat');
-  if (errors.length) {
-    s.className = 'msg bad'; s.textContent = errors[0];
-  } else if (warnings.length) {
-    s.className = 'msg bad'; s.textContent = warnings[0];
-  } else {
-    s.className = 'msg ok';
-    s.textContent = `${T} / ${P()} balayages : boucle parfaite (×${P() / T}).`;
-  }
-  $('dl').disabled  = errors.length > 0;
-  $('fit').disabled = T >= P();
-  $('bal').disabled = F.length < 2;
+  // Statut
+  const {errors,warnings,total:T}=Eprom.validateProject({per:P(),frames:F});
+  const s=$('stat');
+  if(errors.length){s.className='msg bad';s.textContent=errors[0];}
+  else if(warnings.length){s.className='msg bad';s.textContent=warnings[0];}
+  else{s.className='msg ok';s.textContent=`${T} / ${P()} balayages : boucle parfaite (×${P()/T}).`;}
+  $('dl').disabled=errors.length>0;
+  $('fit').disabled=T>=P();
+  $('bal').disabled=F.length<2;
 
-  // ── Affichage hex ─────────────────────────────────────────────────────────
-  const opts = { activeHigh: $('act').checked, mirror: $('mir').checked };
-  $('hex').textContent = ['HG', 'HD', 'BG', 'BD'].map(q => {
-    const bytes = Eprom.frameToQuadrantBytes(F[cur].g, q, opts);
-    return q + ' : ' + Array.from(bytes).map(v => v.toString(16).padStart(2, '0').toUpperCase()).join(' ');
+  // Hex
+  const opts={activeHigh:$('act').checked,mirror:$('mir').checked};
+  $('hex').textContent=['HG','HD','BG','BD'].map(q=>{
+    const bytes=Eprom.frameToQuadrantBytes(F[cur].g,q,opts);
+    return q+' : '+Array.from(bytes).map(v=>v.toString(16).padStart(2,'0').toUpperCase()).join(' ');
   }).join('\n');
 
-  // Sauvegarde automatique
-  try { localStorage.setItem('feu16', Eprom.serializeProject(proj())); } catch (e) {}
+  try{localStorage.setItem('feu16',Eprom.serializeProject(proj()));}catch(e){}
 }
 
-function ui() {
-  tD.classList.toggle('sel', !!tool);
-  tE.classList.toggle('sel', !tool);
+function ui(){
+  tD.classList.toggle('sel',!!tool);
+  tE.classList.toggle('sel',!tool);
 }
 
-// ─── Aperçu animé ────────────────────────────────────────────────────────────
-$('play').onclick = () => {
-  play = !play;
-  $('play').textContent = play ? '■ Stop' : '▶ Lire';
+/* ═══════════════════════════════════════════════════════════════════════════
+   Aperçu animé
+═══════════════════════════════════════════════════════════════════════════ */
+$('play').onclick=()=>{
+  play=!play;
+  $('play').textContent=play?'■ Stop':'▶ Lire';
   clearTimeout(timer);
-  if (play) step(0); else up(true);
+  if(play) step(0); else up(true);
 };
-// ─── Fréquence d'horloge interpolée depuis le curseur de vitesse ─────────────
-// Relation : f = 8000 / (315 − spd)  Hz
-// (un balayage = 8 coups d'horloge ; délai simulé = h×(315−spd) ms)
-function updateClk() {
-  const spd = +$('spd').value;
-  const f   = 8000 / (315 - spd);       // Hz
-  let txt;
-  if (f >= 1000) {
-    txt = (f / 1000).toFixed(2) + ' kHz';
-  } else {
-    txt = f.toFixed(1) + ' Hz';
-  }
-  $('clk').textContent = '≈ ' + txt + ' horloge';
-}
-$('spd').addEventListener('input', updateClk);
-updateClk(); // affichage initial
 
-function step(i) {
-  i %= F.length;
-  const led = getComputedStyle(document.documentElement).getPropertyValue('--led');
-  draw($('pv'), F[i].g, 8, led);
-  // Curseur à droite = délai court = animation rapide
-  timer = setTimeout(() => step(i + 1), F[i].h * (315 - $('spd').value));
+/* ─── Fréquence horloge : f = 8000 / (315 − spd)  Hz ──────────────────── */
+function updateClk(){
+  const spd=+$('spd').value;
+  const f=8000/(315-spd);
+  $('clk').textContent='≈ '+(f>=1000?(f/1000).toFixed(2)+' kHz':f.toFixed(1)+' Hz')+' horloge';
+}
+$('spd').addEventListener('input',updateClk);
+updateClk();
+
+function step(i){
+  i%=F.length;
+  const led=getComputedStyle(document.documentElement).getPropertyValue('--led');
+  draw($('pv'),F[i].g,8,led);
+  timer=setTimeout(()=>step(i+1),F[i].h*(315-$('spd').value));
 }
 
-// ─── Projet courant → objet ───────────────────────────────────────────────────
-function proj() {
-  return { v: 1, per: P(), act: $('act').checked, mir: $('mir').checked, frames: F };
+/* ═══════════════════════════════════════════════════════════════════════════
+   Projet
+═══════════════════════════════════════════════════════════════════════════ */
+function proj(){
+  return{v:1,per:P(),act:$('act').checked,mir:$('mir').checked,frames:F};
 }
 
-// ─── Téléchargement des 4 .bin ───────────────────────────────────────────────
-$('dl').onclick = () => {
-  try {
-    const images = Eprom.buildEpromImages({ per: P(), act: $('act').checked, mir: $('mir').checked, frames: F });
+$('dl').onclick=()=>{
+  try{
+    const images=Eprom.buildEpromImages({per:P(),act:$('act').checked,mir:$('mir').checked,frames:F});
     Eprom.downloadBinFiles(images);
-    $('info').textContent = '4 fichiers .bin téléchargés.';
-  } catch (e) {
-    $('info').textContent = 'Erreur : ' + e.message;
-  }
+    $('info').textContent='4 fichiers .bin téléchargés.';
+  }catch(e){$('info').textContent='Erreur : '+e.message;}
 };
 
-// ─── Enregistrement du projet ─────────────────────────────────────────────────
-$('sv').onclick = () => {
-  try {
-    const json = Eprom.serializeProject(proj());
-    const blob = new Blob([json], { type: 'application/json' });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    a.href = url; a.download = 'projet_feu_pharmacie.json'; a.click();
+$('sv').onclick=()=>{
+  try{
+    const blob=new Blob([Eprom.serializeProject(proj())],{type:'application/json'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='projet_feu_pharmacie.json';a.click();
     URL.revokeObjectURL(url);
-    $('info').textContent = 'Projet enregistré.';
-  } catch (e) {
-    $('info').textContent = 'Erreur d\'enregistrement : ' + e.message;
-  }
+    $('info').textContent='Projet enregistré.';
+  }catch(e){$('info').textContent='Erreur : '+e.message;}
 };
 
-// ─── Ouverture d'un projet ────────────────────────────────────────────────────
-$('ld').onclick = () => $('file').click();
+$('ld').onclick=()=>$('file').click();
 
-function load(o) {
-  const p = (o && typeof o.frames[0].g === 'string') ? Eprom.parseProject(JSON.stringify(o)) : o;
-  F   = p.frames.map(f => ({ h: f.h, g: f.g instanceof Uint8Array ? f.g : Uint8Array.from(f.g) }));
-  cur = 0;
-  $('per').value   = p.per || 512;
-  $('act').checked = p.act !== false;
-  $('mir').checked = !!p.mir;
+function load(o){
+  const p=(o&&typeof o.frames[0].g==='string')?Eprom.parseProject(JSON.stringify(o)):o;
+  F=p.frames.map(f=>({h:f.h,g:f.g instanceof Uint8Array?f.g:Uint8Array.from(f.g)}));
+  cur=0;
+  $('per').value=p.per||512;
+  $('act').checked=p.act!==false;
+  $('mir').checked=!!p.mir;
   up();
 }
 
-$('file').onchange = async e => {
-  try {
-    load(Eprom.parseProject(await e.target.files[0].text()));
-    $('info').textContent = 'Projet chargé.';
-  } catch (x) {
-    $('info').textContent = 'Projet illisible : ' + x.message;
-  }
-  e.target.value = '';
+$('file').onchange=async e=>{
+  try{load(Eprom.parseProject(await e.target.files[0].text()));$('info').textContent='Projet chargé.';}
+  catch(x){$('info').textContent='Illisible : '+x.message;}
+  e.target.value='';
 };
 
-// ─── Restauration depuis localStorage ────────────────────────────────────────
-try { const s = localStorage.getItem('feu16'); if (s) load(Eprom.parseProject(s)); } catch (e) {}
+try{const s=localStorage.getItem('feu16');if(s)load(Eprom.parseProject(s));}catch(e){}
 
 up();
 </script>
 
-<!-- ── Service Worker (cache offline) ──────────────────────────────────── -->
+<!-- Service Worker -->
 <script>
-if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body></html>
