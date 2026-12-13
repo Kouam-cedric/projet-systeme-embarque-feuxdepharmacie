@@ -161,7 +161,7 @@ function buildEpromImages(project) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 5. Ajustement de la dernière trame
+// 5. Ajustement et équilibrage des durées
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -181,6 +181,28 @@ function fitLastFrame(project) {
       ? { ...f, h: f.h + delta }
       : { ...f }
   );
+  return { ...project, frames };
+}
+
+/**
+ * Distribue per balayages équitablement entre toutes les trames.
+ * Chaque trame reçoit Math.floor(per / N) balayages ;
+ * le reste (per mod N) est ajouté à la dernière trame.
+ * Résultat : toutes les trames ont la même durée sauf éventuellement
+ * la dernière qui est ≥ aux autres, et T = per exactement.
+ *
+ * @param {{ per: number, frames: Array<{ h: number, g: any }> }} project
+ * @returns {typeof project}
+ */
+function balanceFrames(project) {
+  const N     = project.frames.length;
+  const base  = Math.floor(project.per / N);  // durée plancher pour chaque trame
+  const reste = project.per - base * N;        // surplus donné à la dernière
+
+  const frames = project.frames.map((f, i) => ({
+    ...f,
+    h: i === N - 1 ? base + reste : base,
+  }));
   return { ...project, frames };
 }
 
@@ -410,6 +432,7 @@ const EpromAPI = {
   validateProject,
   buildEpromImages,
   fitLastFrame,
+  balanceFrames,
   serializeProject,
   parseProject,
   crc32,
@@ -418,11 +441,11 @@ const EpromAPI = {
   downloadZip,
 };
 
-// ESM (Node, Vitest, bundlers)
+// CommonJS / Node
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = EpromAPI;
 }
-// CommonJS / navigateur global
+// Navigateur global
 if (typeof globalThis !== 'undefined') {
   globalThis.Eprom = EpromAPI;
 }
